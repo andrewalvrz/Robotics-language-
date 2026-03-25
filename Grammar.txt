@@ -1,0 +1,148 @@
+============================================================
+  RoboLang — Context-Free Grammar
+  A domain-specific language for programming robots
+============================================================
+
+RoboLang lets programmers write robot behaviour programs.
+At least three distinct classes of programs can be expressed:
+
+  1. Navigation programs   – drive a robot along geometric paths
+  2. Sensor-reactive programs – obstacle avoidance, line-following, etc.
+  3. Manipulation programs – arm control, pick-and-place with a gripper
+
+------------------------------------------------------------
+Terminals (tokens)
+------------------------------------------------------------
+
+Keywords:
+  forward  backward  turn  stop
+  set  speed  arm  open  close  gripper
+  read  distance  color  touch
+  if  then  else  while  repeat  times
+  procedure  call
+  true  false
+  left  right
+  and  or  not
+
+Operators / Punctuation:
+  +  -  *  /
+  <  >  ==  !=  <=  >=
+  =  ,  (  )  {  }
+
+Identifiers:
+  Id  ::=  [a-zA-Z][a-zA-Z0-9_]*      (excluding keywords)
+
+Numeric literals:
+  Num  ::=  [0-9]+ ( '.' [0-9]+ )?
+
+------------------------------------------------------------
+Grammar Productions
+------------------------------------------------------------
+
+Program     ::= StmtList
+
+StmtList    ::= Stmt StmtList
+              | ε
+
+Stmt        ::= MoveStmt
+              | SensorStmt
+              | ActuatorStmt
+              | AssignStmt
+              | IfStmt
+              | WhileStmt
+              | RepeatStmt
+              | ProcDef
+              | ProcCall
+
+-- Movement statements
+MoveStmt    ::= 'forward'  Expr 'units'
+              | 'backward' Expr 'units'
+              | 'turn' Direction Expr 'degrees'
+              | 'stop'
+
+Direction   ::= 'left'
+              | 'right'
+
+-- Sensor read statement
+SensorStmt  ::= Id '=' 'read' SensorType
+
+SensorType  ::= 'distance'
+              | 'color'
+              | 'touch'
+
+-- Actuator / hardware statements
+ActuatorStmt ::= 'set' 'speed' Expr
+               | 'set' 'arm'   Expr
+               | 'open'  'gripper'
+               | 'close' 'gripper'
+
+-- Variable assignment
+AssignStmt  ::= Id '=' Expr
+
+-- Conditional
+IfStmt      ::= 'if' BoolExpr 'then' '{' StmtList '}' ElsePart
+
+ElsePart    ::= 'else' '{' StmtList '}'
+              | ε
+
+-- Loop statements
+WhileStmt   ::= 'while' BoolExpr '{' StmtList '}'
+
+RepeatStmt  ::= 'repeat' Expr 'times' '{' StmtList '}'
+
+-- Procedure definition and call
+ProcDef     ::= 'procedure' Id '(' ParamList ')' '{' StmtList '}'
+
+ParamList   ::= Id ',' ParamList
+              | Id
+              | ε
+
+ProcCall    ::= 'call' Id '(' ArgList ')'
+
+ArgList     ::= Expr ',' ArgList
+              | Expr
+              | ε
+
+-- Boolean expressions
+BoolExpr    ::= BoolExpr 'or'  BoolTerm
+              | BoolTerm
+
+BoolTerm    ::= BoolTerm 'and' BoolFactor
+              | BoolFactor
+
+BoolFactor  ::= 'not' BoolFactor
+              | '(' BoolExpr ')'
+              | 'true'
+              | 'false'
+              | Expr RelOp Expr
+
+RelOp       ::= '<'    (Lt)
+              | '>'    (Gt)
+              | '=='   (Equal)
+              | '!='   (NotEq)
+              | '<='   (LEq)
+              | '>='   (GEq)
+
+-- Arithmetic expressions (standard precedence)
+Expr        ::= Expr '+' Term
+              | Expr '-' Term
+              | Term
+
+Term        ::= Term '*' Factor
+              | Term '/' Factor
+              | Factor
+
+Factor      ::= '(' Expr ')'
+              | '-' Factor
+              | Num
+              | Id
+
+------------------------------------------------------------
+Notes on Disambiguation
+------------------------------------------------------------
+* BoolExpr uses left-recursion with 'or' < 'and' < 'not' precedence
+  (lowest to highest), matching standard boolean algebra conventions.
+* Arithmetic precedence follows the usual convention:
+  '+'/'-' < '*'/'/' < unary '-'.
+* The dangling-else ambiguity is resolved by binding 'else' to the
+  nearest unmatched 'if' (standard convention).
